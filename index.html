@@ -4,7 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>척추의 요정</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <meta name="description" content="웹캠으로 옆모습을 살펴보다가 거북목 자세가 이어지면 알려주는 자세 코칭 웹 서비스예요.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="척추의 요정">
+    <meta property="og:description" content="웹캠으로 옆모습을 살펴보다가 거북목 자세가 이어지면 알려주는 자세 코칭 웹 서비스예요.">
+    <meta property="og:image" content="https://newjoie.github.io/spine-fairy/images/turtle-nukki.png">
+    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css?v=3">
     <style>
         .hero {
             display: grid;
@@ -36,6 +42,12 @@
         .cta p { margin: 0; font-size: 1.25rem; font-weight: 700; }
         .cta .btn { background: #fff; color: var(--primary); }
         .cta .btn:hover { background: var(--sage); }
+        /* 카드 5개를 3+2로 꽉 채운다. 위 3개는 2칸씩, 아래 2개는 3칸씩 */
+        @media (min-width: 900px) {
+            .feature-grid { grid-template-columns: repeat(6, 1fr); }
+            .feature-grid .card { grid-column: span 2; }
+            .feature-grid .card:nth-child(n+4) { grid-column: span 3; }
+        }
         @media (max-width: 760px) {
             .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
             .cta { padding: 24px; }
@@ -73,20 +85,21 @@
 
         <section class="trend-banner">
             <svg class="trend-chart" viewBox="0 0 300 140" preserveAspectRatio="none" aria-hidden="true">
-                <polyline points="0,120 60,112 120,85 180,66 240,35 300,14" fill="none" stroke="#C4703A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="300" cy="14" r="5" fill="#C4703A"/>
+                <polyline points="0,120 60,112 120,85 180,66 240,35 300,14" fill="none" stroke="#2E4B32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="300" cy="14" r="5" fill="#2E4B32"/>
             </svg>
             <p><strong>노트북과 스마트폰을 오래 쓰는 시간이 늘어나면서</strong> 거북목을 호소하는 사람도 함께 늘고 있어요. 처음엔 뻐근한 정도지만, 방치하면 두통이나 목디스크로 이어지기도 해요. 척추의 요정은 그 흐름을 조금 일찍 끊어보려고 시작했어요.</p>
+            <p class="trend-source">목디스크 관련 질환 진료인원 2011년 약 227만 명 → 2015년 약 265만 명 (16.6% 증가) · <a href="https://www.hira.or.kr/cms/inform/02/1351484_27116.html" target="_blank" rel="noopener">건강보험심사평가원 보도자료(2016)</a></p>
         </section>
 
         <section>
             <h2>요정이 하는 다섯 가지 일</h2>
-            <p class="sub">거창한 장비 없이, 이미 책상 위에 있는 웹캠 하나로 합니다.</p>
-            <div class="card-grid">
+            <p class="sub">거창한 장비 없이 웹캠 하나면 충분해요. 옆모습이 보이도록 카메라를 놓아주세요.</p>
+            <div class="card-grid feature-grid">
                 <div class="card">
-                    <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="M9 20h6M12 16v4"/></svg></div>
+                    <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></div>
                     <h3>웹캠으로 촬영해요</h3>
-                    <p>카메라 앞에 앉으면 요정이 옆모습을 살펴봐요. 다양한 체형으로 학습해서 누구에게나 잘 맞도록 만들었어요.</p>
+                    <p>카메라를 옆에 두고 앉으면 요정이 옆모습을 살펴봐요. 체형이 서로 다른 6명의 자세로 학습했어요.</p>
                 </div>
                 <div class="card">
                     <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
@@ -112,14 +125,14 @@
         </section>
 
         <div class="cta">
-            <p>지금 3분만, 내 자세를 확인해볼까요?</p>
+            <p>지금 바로, 내 자세를 확인해볼까요?</p>
             <a class="btn" href="posture.html">측정하러 가기</a>
         </div>
     </main>
 
     <footer class="site-footer">
         <div class="inner">
-            <span>2024-1 캡스톤디자인 · 국민대학교 경영정보학부 · 팀 에그머니나</span>
+            <span>기획 2024-1 캡스톤디자인 · 구현·개선 2026 · 국민대학교 경영정보학부 · 팀 에그머니나</span>
             <span>척추의 요정 — 거북목을 지켜주는 자세 코칭</span>
         </div>
     </footer>
