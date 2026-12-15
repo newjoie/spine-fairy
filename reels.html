@@ -58,17 +58,18 @@
         .reel .play svg { width: 12px; height: 12px; margin-left: 2px; }
         .reel .arrow { display: inline-block; }
 
-        /* 마우스를 올리거나 키보드로 포커스하면: 카드가 살짝 뜨고, 재생 아이콘이
-         * 커지며 진해지고, 화살표가 오른쪽 위로 조금 움직인다. */
+        /* 마우스를 올리거나 키보드로 포커스하면: 카드가 살짝 커지며 그림자가 생기고,
+         * 재생 아이콘이 커지며 진해지고, 화살표가 오른쪽 위로 조금 움직인다.
+         * 2024년 버전은 scale(1.05)라 많이 튀어서 1.02로 줄였다. */
         .reel { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
         .reel .play { transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
         .reel .arrow { transition: transform 0.2s ease; }
         .reel:hover, .reel:focus-visible {
-            transform: translateY(-3px);
+            transform: scale(1.02);
             box-shadow: 0 8px 20px rgba(36, 48, 31, 0.10);
             border-color: var(--sage-deep);
         }
-        .reel:hover .play, .reel:focus-visible .play { transform: scale(1.2); background: var(--primary); color: #fff; }
+        .reel:hover .play, .reel:focus-visible .play { transform: scale(1.15); background: var(--primary); color: #fff; }
         .reel:hover .arrow, .reel:focus-visible .arrow { transform: translate(2px, -2px); }
         .reel:hover .label, .reel:focus-visible .label { text-decoration: underline; text-underline-offset: 3px; }
         .reel .body { padding: 18px 20px; }
