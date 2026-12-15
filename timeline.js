@@ -1,9 +1,12 @@
 /* 자세 타임라인 — 하루 중 언제 거북목이었는지를 시간축 위에 그린다.
  * 기존의 텍스트 목록("오후 7:45:59 부터 22초 동안 거북목")은 한눈에 들어오지
- * 않아 그래프로 대체했다. */
+ * 않아 그래프로 대체했다. 바른 자세/거북목을 두 줄로 나누면 바코드처럼 보여서,
+ * 한 줄 띠 위에 색으로 이어 붙인다. 범례는 그래프 안 오른쪽 위에 둔다. */
 const PostureTimeline = (function () {
   const COLOR = { bad: '#C4703A', good: '#6A9A5B' };
   const LABEL = { bad: '거북목', good: '바른 자세' };
+  const INK = '#5B6957', LINE = '#E2E0D5', TRACK = '#EFF2E6';
+  const FONT = "13px 'Gowun Batang', 'Nanum Myeongjo', serif";
 
   /* 분 버킷을 연속 구간(run)으로 합친다. 측정되지 않은 분은 빈칸으로 남는다. */
   function toRuns(minutes) {
@@ -13,10 +16,7 @@ const PostureTimeline = (function () {
 
     if (!idx.length) return { runs: [], from: 0, to: 0 };
 
-    const from = idx[0];
-    const to = idx[idx.length - 1] + 1;
     const runs = [];
-
     idx.forEach(function (m) {
       const cell = minutes[m];
       const kind = cell.b > cell.t / 2 ? 'bad' : 'good';
@@ -25,18 +25,7 @@ const PostureTimeline = (function () {
       else runs.push({ kind: kind, start: m, end: m + 1 });
     });
 
-    return { runs: runs, from: from, to: to };
-  }
-
-  function summarize(minutes) {
-    let bad = 0, total = 0;
-    Object.keys(minutes || {}).forEach(function (k) {
-      const c = minutes[k];
-      if (!c) return;
-      total += c.t || 0;
-      bad += c.b || 0;
-    });
-    return { bad: bad, good: Math.max(0, total - bad), total: total };
+    return { runs: runs, from: idx[0], to: idx[idx.length - 1] + 1 };
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -51,11 +40,14 @@ const PostureTimeline = (function () {
     ctx.fill();
   }
 
+  /* 반환값: 그릴 기록이 있었는지 */
   function draw(canvas, minutes) {
     const data = toRuns(minutes);
+    if (!data.runs.length) return false;
+
     const dpr = window.devicePixelRatio || 1;
     const cssW = canvas.clientWidth || 600;
-    const cssH = 180;
+    const cssH = 112;
 
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
@@ -64,78 +56,61 @@ const PostureTimeline = (function () {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
-    ctx.font = '12px Pretendard, -apple-system, sans-serif';
+    ctx.font = FONT;
+    ctx.textBaseline = 'middle';
 
-    if (!data.runs.length) {
-      ctx.fillStyle = '#8A8D80';
-      ctx.textAlign = 'center';
-      ctx.fillText('아직 측정 기록이 없습니다.', cssW / 2, cssH / 2);
-      return;
-    }
+    const padX = 4, legendY = 10, bandY = 34, bandH = 36;
 
-    const padL = 74, padR = 12, padT = 16, laneH = 48, gap = 14;
-    const lanes = { bad: padT, good: padT + laneH + gap };
-    const bottom = padT + laneH * 2 + gap;
+    /* 범례: 오른쪽 위 */
+    let x = cssW - padX;
+    ctx.textAlign = 'right';
+    ['good', 'bad'].forEach(function (k) {
+      ctx.fillStyle = INK;
+      ctx.fillText(LABEL[k], x, legendY);
+      x -= ctx.measureText(LABEL[k]).width + 6;
+      ctx.fillStyle = COLOR[k];
+      roundRect(ctx, x - 10, legendY - 5, 10, 10, 3);
+      x -= 10 + 16;
+    });
 
     /* 축 범위는 측정 구간을 시간 단위로 올림·내림해서 잡는다. */
     const start = Math.floor(data.from / 60) * 60;
     const end = Math.max(Math.ceil(data.to / 60) * 60, start + 60);
     const span = end - start;
-    const plotW = cssW - padL - padR;
-    const xOf = function (m) { return padL + (m - start) / span * plotW; };
+    const plotW = cssW - padX * 2;
+    const xOf = function (m) { return padX + (m - start) / span * plotW; };
+
+    /* 측정하지 않은 시간은 옅은 바탕으로 남겨 '빈 구간'으로 읽히게 한다. */
+    ctx.fillStyle = TRACK;
+    roundRect(ctx, padX, bandY, plotW, bandH, 6);
+
+    /* 같은 띠 위에 이어 붙인다. 이웃 구간 사이에 틈이 생기지 않게 모서리는 각지게. */
+    data.runs.forEach(function (r) {
+      const x0 = xOf(r.start);
+      const w = Math.max(xOf(r.end) - x0, 1.5);
+      ctx.fillStyle = COLOR[r.kind];
+      ctx.fillRect(x0, bandY, w, bandH);
+    });
 
     const hours = span / 60;
-    const step = hours > 12 ? 3 : (hours > 6 ? 2 : 1);
+    const maxLabels = Math.max(2, Math.floor(plotW / 48));
+    let step = 1;
+    while (hours / step > maxLabels) step++;
 
-    ctx.strokeStyle = '#E2E0D5';
+    ctx.strokeStyle = LINE;
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#8A8D80';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = INK;
     for (let h = start; h <= end; h += 60 * step) {
       const px = Math.round(xOf(h)) + 0.5;
       ctx.beginPath();
-      ctx.moveTo(px, padT);
-      ctx.lineTo(px, bottom);
+      ctx.moveTo(px, bandY + bandH + 2);
+      ctx.lineTo(px, bandY + bandH + 7);
       ctx.stroke();
-      ctx.fillText(((h / 60) % 24) + '시', px, cssH - 8);
+      ctx.textAlign = h === start ? 'left' : (h === end ? 'right' : 'center');
+      ctx.fillText(((h / 60) % 24) + '시', px, cssH - 12);
     }
-
-    ctx.textAlign = 'right';
-    ['bad', 'good'].forEach(function (k) {
-      ctx.fillStyle = COLOR[k];
-      ctx.fillText(LABEL[k], padL - 14, lanes[k] + laneH / 2 + 4);
-    });
-
-    data.runs.forEach(function (r) {
-      const x0 = xOf(r.start);
-      const w = Math.max(xOf(r.end) - x0, 2.5);
-      ctx.fillStyle = COLOR[r.kind];
-      roundRect(ctx, x0, lanes[r.kind] + 7, w, laneH - 14, 4);
-    });
+    return true;
   }
 
-  /* 아래쪽 수치 목록. mode: 'time' | 'percent' */
-  function renderSummary(el, minutes, mode) {
-    const s = summarize(minutes);
-    const rows = [
-      { key: 'bad', value: s.bad },
-      { key: 'good', value: s.good }
-    ];
-
-    el.innerHTML = '';
-    rows.forEach(function (row) {
-      const pct = s.total > 0 ? (row.value / s.total * 100) : 0;
-      const div = document.createElement('div');
-      div.className = 'tl-row';
-      div.innerHTML =
-        '<span class="tl-dot" style="background:' + COLOR[row.key] + '"></span>' +
-        '<span class="tl-label">' + LABEL[row.key] + '</span>' +
-        '<span class="tl-value">' +
-        (mode === 'percent' ? pct.toFixed(1) + '%' : formatTime(row.value)) +
-        '</span>';
-      el.appendChild(div);
-    });
-  }
-
-  return { draw: draw, summarize: summarize, renderSummary: renderSummary };
+  return { draw: draw };
 })();
