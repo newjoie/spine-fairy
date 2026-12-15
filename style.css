@@ -372,21 +372,9 @@ section > h2 + .sub {
 }
 .setup-hint strong { color: var(--primary); margin-right: 6px; }
 
-/* ---------- 측정 페이지 머리: 안내(왼쪽) + 시작·설정(오른쪽) ---------- */
-
-.head-split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
-    gap: 24px 40px;
-    align-items: end;
-}
-.head-split .page-head { margin-bottom: 0; }
-.head-panel { display: flex; flex-direction: column; gap: 16px; }
-.head-panel .btn-row .btn { flex: 1; }
-.head-panel .settings { flex-direction: column; }
-@media (max-width: 900px) {
-    .head-split { grid-template-columns: 1fr; }
-}
+/* 측정 페이지: 안내 문단과 안내 상자를 아래 설정 바와 같은 너비로 */
+.page-head--wide .lead,
+.page-head--wide .setup-hint { max-width: none; }
 
 /* ---------- 설정 ---------- */
 
@@ -399,7 +387,13 @@ section > h2 + .sub {
     padding: 16px 22px;
     font-size: 0.94rem;
 }
-.settings .nw { white-space: nowrap; }   /* "지나면 / 알려주세요"처럼 끊기지 않게 */
+.settings .nw { white-space: nowrap; }
+.settings-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+}   /* "지나면 / 알려주세요"처럼 끊기지 않게 */
 .settings select {
     font-family: inherit;
     font-size: 0.94rem;
