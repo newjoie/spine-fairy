@@ -354,6 +354,22 @@ section > h2 + .sub {
 }
 .setup-hint strong { color: var(--primary); margin-right: 6px; }
 
+/* ---------- 측정 페이지 머리: 안내(왼쪽) + 시작·설정(오른쪽) ---------- */
+
+.head-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 24px 40px;
+    align-items: end;
+}
+.head-split .page-head { margin-bottom: 0; }
+.head-panel { display: flex; flex-direction: column; gap: 16px; }
+.head-panel .btn-row .btn { flex: 1; }
+.head-panel .settings { flex-direction: column; }
+@media (max-width: 900px) {
+    .head-split { grid-template-columns: 1fr; }
+}
+
 /* ---------- 설정 ---------- */
 
 .settings {
