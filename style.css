@@ -120,8 +120,7 @@ a { color: var(--primary); text-underline-offset: 3px; }
 .lead {
     color: var(--ink-soft);
     font-size: 1.02rem;
-    max-width: 58ch;   /* 글줄이 너무 짧게 끊기지 않도록 */
-    margin: 0;
+    margin: 0;         /* 너비 제한 없이 콘텐츠 영역 끝까지 쓴다 */
 }
 
 section { margin-top: 56px; }
@@ -134,7 +133,6 @@ section > h2 + .sub {
     color: var(--ink-soft);
     font-size: 0.92rem;
     margin: 0 0 20px;
-    max-width: 58ch;
 }
 
 /* ---------- 카드 ---------- */
@@ -363,7 +361,6 @@ section > h2 + .sub {
 
 .setup-hint {
     margin: 16px 0 0;
-    max-width: 58ch;
     padding: 12px 16px;
     background: var(--surface);
     border: 1px solid var(--line);
@@ -371,10 +368,6 @@ section > h2 + .sub {
     font-size: 0.92rem;
 }
 .setup-hint strong { color: var(--primary); margin-right: 6px; }
-
-/* 측정 페이지: 안내 문단과 안내 상자를 아래 설정 바와 같은 너비로 */
-.page-head--wide .lead,
-.page-head--wide .setup-hint { max-width: none; }
 
 /* ---------- 설정 ---------- */
 
