@@ -10,7 +10,7 @@
     <meta property="og:description" content="웹캠으로 지금 내 자세를 측정하고, 거북목이 이어지면 알림을 받아보세요.">
     <meta property="og:image" content="https://newjoie.github.io/spine-fairy/images/turtle-nukki.png">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
     <script src="store.js"></script>
@@ -49,7 +49,8 @@
 
         <div class="btn-row">
             <button class="btn" id="start-btn" type="button" onclick="init()">측정 시작하기</button>
-            <button class="btn ghost" id="pause-btn" type="button" onclick="togglePause()" disabled>일시정지</button>
+            <button class="btn ghost" id="pause-btn" type="button" onclick="togglePause()" hidden>일시정지</button>
+            <button class="btn ghost" id="stop-btn" type="button" onclick="stopMeasurement()" hidden>측정 종료하기</button>
         </div>
 
         <div class="settings" style="margin-top:20px">
@@ -176,7 +177,7 @@
             } catch (e) {
                 alert('모델을 불러오지 못했습니다. 네트워크를 확인해 주세요.');
                 startBtn.disabled = false;
-                startBtn.innerText = '시작';
+                startBtn.innerText = '측정 시작하기';
                 return;
             }
 
@@ -190,7 +191,7 @@
             } catch (e) {
                 alert('웹캠을 사용할 수 없습니다. 권한을 확인해 주세요.');
                 startBtn.disabled = false;
-                startBtn.innerText = '시작';
+                startBtn.innerText = '측정 시작하기';
                 return;
             }
 
@@ -220,8 +221,11 @@
             loopTimer = setInterval(tick, SAMPLE_MS);
             saveTimer = setInterval(persist, SAVE_MS);
 
-            startBtn.innerText = '측정 중';
-            document.getElementById('pause-btn').disabled = false;
+            startBtn.hidden = true;
+            const pauseBtn = document.getElementById('pause-btn');
+            pauseBtn.hidden = false;
+            pauseBtn.disabled = false;
+            document.getElementById('stop-btn').hidden = false;
             renderStats();
         }
 
@@ -233,6 +237,45 @@
                 document.getElementById('current-status').innerText = '일시정지';
                 document.getElementById('cam-frame').className = 'cam-frame';
             }
+        }
+
+        function stopMeasurement() {
+            if (!running) return;
+            persist();
+
+            running = false;
+            paused = false;
+            clearInterval(loopTimer);
+            clearInterval(saveTimer);
+            loopTimer = null;
+            saveTimer = null;
+
+            if (webcam && typeof webcam.stop === 'function') webcam.stop();
+            webcam = null;
+            ctx = null;
+
+            document.getElementById('cam-placeholder').style.display = 'flex';
+            document.getElementById('cam-frame').className = 'cam-frame';
+
+            state = 'UNKNOWN';
+            stateSince = Date.now();
+            dismissOverlay();
+
+            const startBtn = document.getElementById('start-btn');
+            startBtn.hidden = false;
+            startBtn.disabled = false;
+            startBtn.innerText = '측정 시작하기';
+
+            const pauseBtn = document.getElementById('pause-btn');
+            pauseBtn.hidden = true;
+            pauseBtn.disabled = true;
+            pauseBtn.innerText = '일시정지';
+
+            document.getElementById('stop-btn').hidden = true;
+
+            document.getElementById('current-status').innerText = '측정 대기 중';
+            document.getElementById('current-status').className = 'badge';
+            document.getElementById('status-duration').innerText = '지속 시간: 0초';
         }
 
         async function tick() {
