@@ -10,7 +10,7 @@
     --bg: #EFF2E6;
     --surface: #FFFFFF;
     --ink: #24301F;
-    --ink-soft: #6B7A67;
+    --ink-soft: #5B6957;   /* 배경 #EFF2E6 대비 4.5:1 이상 */
     --line: #E2E0D5;
 
     --primary: #2E4B32;
@@ -42,7 +42,14 @@ body {
     word-break: keep-all;      /* 한글이 단어 중간에서 끊기지 않게 */
     overflow-wrap: break-word; /* 긴 URL 등은 넘치지 않게 */
     -webkit-font-smoothing: antialiased;
+    /* 짧은 페이지에서도 푸터가 화면 바닥에 붙도록 */
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
+body > main { flex: 1 0 auto; width: 100%; }
+
+a { color: var(--primary); text-underline-offset: 3px; }
 
 /* ---------- 헤더 ---------- */
 
@@ -113,8 +120,7 @@ body {
 .lead {
     color: var(--ink-soft);
     font-size: 1.02rem;
-    max-width: 58ch;   /* 글줄이 너무 짧게 끊기지 않도록 */
-    margin: 0;
+    margin: 0;         /* 너비 제한 없이 콘텐츠 영역 끝까지 쓴다 */
 }
 
 section { margin-top: 56px; }
@@ -127,7 +133,6 @@ section > h2 + .sub {
     color: var(--ink-soft);
     font-size: 0.92rem;
     margin: 0 0 20px;
-    max-width: 58ch;
 }
 
 /* ---------- 카드 ---------- */
@@ -173,6 +178,7 @@ section > h2 + .sub {
     font-size: 0.95rem;
     flex-shrink: 0;
 }
+.avatar-circle svg { width: 22px; height: 22px; }
 .interview-head {
     display: flex;
     align-items: center;
@@ -241,6 +247,15 @@ section > h2 + .sub {
 .interview-grid { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 640px) {
     .interview-grid { grid-template-columns: 1fr; }
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 /* ---------- 버튼 ---------- */
@@ -346,7 +361,6 @@ section > h2 + .sub {
 
 .setup-hint {
     margin: 16px 0 0;
-    max-width: 58ch;
     padding: 12px 16px;
     background: var(--surface);
     border: 1px solid var(--line);
@@ -366,6 +380,13 @@ section > h2 + .sub {
     padding: 16px 22px;
     font-size: 0.94rem;
 }
+.settings .nw { white-space: nowrap; }
+.settings-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+}   /* "지나면 / 알려주세요"처럼 끊기지 않게 */
 .settings select {
     font-family: inherit;
     font-size: 0.94rem;
@@ -377,48 +398,60 @@ section > h2 + .sub {
     color: var(--primary);
 }
 
-/* ---------- 타임라인 ---------- */
-
-.tl-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 14px;
-}
-.tl-head h2 { margin: 0; }
-.tl-toggle {
-    display: inline-flex;
-    background: var(--sage);
-    border-radius: 999px;
-    padding: 3px;
-}
-.tl-toggle button {
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.88rem;
-    padding: 5px 16px;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink-soft);
-}
-.tl-toggle button.active { background: var(--surface); color: var(--primary); font-weight: 400; }
+/* ---------- 통계 그래프 ---------- */
 
 #timeline { width: 100%; display: block; }
-
-.tl-row {
-    display: flex;
-    align-items: center;
-    padding: 13px 20px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    margin-top: 8px;
+.chart-box { position: relative; height: 240px; }
+.chart-empty {
+    margin: 0;
+    padding: 28px 0;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
 }
-.tl-dot { width: 10px; height: 10px; border-radius: 50%; margin-right: 12px; }
-.tl-value { margin-left: auto; font-weight: 400; font-size: 1.05rem; }
+.muted { color: var(--ink-soft); }
+
+/* 일별 기록: 날짜 | 거북목 · 측정 · 비율 */
+.history-row .h-vals {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 0;
+}
+.history-row .h-vals span { white-space: nowrap; }
+.history-row .h-vals span + span::before {
+    content: '·';
+    margin: 0 10px;
+    color: var(--ink-soft);
+}
+
+/* 되돌릴 수 없는 동작이라 일반 버튼보다 덜 눈에 띄게 둔다. */
+.danger-zone { margin-top: 40px; }
+.text-btn {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.text-btn:hover { color: var(--ink); }
+
+@media (max-width: 560px) {
+    .chart-box { height: 200px; }
+    .rows .history-row { flex-direction: column; align-items: flex-start; gap: 2px; padding: 11px 0; }
+    .history-row .h-vals { justify-content: flex-start; font-size: 0.9rem; color: var(--ink-soft); }
+
+    /* 요약 카드 3개는 세로로 쌓지 않고 가로 3칸으로 */
+    .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .stat-grid .stat { padding: 12px 12px; }
+    .stat-grid .stat .label { font-size: 0.76rem; line-height: 1.45; }
+    .stat-grid .stat .value { font-size: 1.1rem; }
+    .stat-grid .stat .note { font-size: 0.72rem; }
+}
 
 /* ---------- 웹캠 ---------- */
 
@@ -460,6 +493,17 @@ section > h2 + .sub {
 }
 .cam-placeholder svg { width: 40px; height: 40px; }
 .cam-placeholder p { margin: 0; font-size: 0.92rem; max-width: 24ch; }
+.cam-status { display: none; }
+@media (max-width: 760px) {
+    .cam-status {
+        display: inline-flex;
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 1;
+        box-shadow: 0 2px 8px rgba(36, 48, 31, 0.25);
+    }
+}
 #label-container {
     margin-top: 10px;
     font-size: 0.8rem;
@@ -488,7 +532,15 @@ section > h2 + .sub {
     padding: 34px 40px;
     max-width: 420px;
     text-align: center;
-    border-top: 6px solid var(--bad);
+    position: relative;
+    overflow: hidden;   /* 위쪽 띠가 카드의 둥근 모서리를 따라 잘리도록 */
+}
+.alert-box::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 6px;
+    background: var(--bad);
 }
 .alert-box h2 { margin: 0 0 10px; font-size: 1.4rem; color: var(--bad); font-weight: 700; }
 .alert-box p { margin: 0 0 6px; color: var(--ink-soft); }
@@ -522,7 +574,7 @@ section > h2 + .sub {
     }
     .site-nav { width: 100%; overflow-x: auto; }
     .site-nav ul { flex-wrap: nowrap; }
-    .site-nav a { padding: 6px 13px; font-size: 0.9rem; white-space: nowrap; }
+    .site-nav a { padding: 6px 10px; font-size: 0.9rem; white-space: nowrap; }
     .page { padding: 36px 18px 60px; }
     section { margin-top: 40px; }
 }

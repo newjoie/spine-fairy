@@ -69,6 +69,8 @@ const PostureStore = (function () {
       out.push({
         key: key,
         label: (d.getMonth() + 1) + '/' + d.getDate() + '(' + names[d.getDay()] + ')',
+        short: (d.getMonth() + 1) + '/' + d.getDate(),
+        dow: names[d.getDay()],
         rec: Object.assign(blank(), store.days[key] || {})
       });
     }
@@ -123,4 +125,15 @@ function formatTime(seconds) {
   if (hrs > 0) return hrs + '시간 ' + mins + '분 ' + secs + '초';
   if (mins > 0) return mins + '분 ' + secs + '초';
   return secs + '초';
+}
+
+/* 통계용: 분 단위로 반올림한다. 하루 단위 기록에서 초까지 보여줄 필요는 없다. */
+function formatMinutes(seconds) {
+  if (!(seconds > 0)) return '0분';
+  const m = Math.round(seconds / 60);
+  if (m === 0) return '1분 미만';
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  if (h === 0) return m + '분';
+  return rest ? h + '시간 ' + rest + '분' : h + '시간';
 }

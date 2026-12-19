@@ -10,7 +10,7 @@
     <meta property="og:description" content="하루 동안의 자세 기록과 주간 추이를 한눈에 확인해요.">
     <meta property="og:image" content="https://newjoie.github.io/spine-fairy/images/turtle-nukki.png">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=8">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="store.js"></script>
     <script src="timeline.js"></script>
@@ -34,54 +34,54 @@
     <main class="page">
         <div class="page-head">
             <h1>오늘 자세는 어땠나요</h1>
-            <p class="lead">측정 페이지에서 기록한 내용을 모아 보여드려요. 측정 중에는 갱신되지 않으니, 자리에서 일어난 뒤에 새로고침하고 보시면 됩니다.</p>
+            <p class="lead">측정 페이지에서 기록한 내용을 모아 보여드려요. 측정하는 동안 기록이 저장될 때마다 이 화면도 함께 바뀌어요.</p>
         </div>
 
         <div class="stat-grid">
             <div class="stat">
                 <p class="label">오늘 거북목 시간</p>
-                <p class="value" id="today-bad-posture-time">0초</p>
+                <p class="value" id="today-bad-posture-time">-</p>
             </div>
             <div class="stat">
                 <p class="label">오늘 거북목 비율</p>
-                <p class="value" id="bad-posture-ratio">0%</p>
+                <p class="value" id="bad-posture-ratio">-</p>
             </div>
             <div class="stat">
                 <p class="label">어제와 비교</p>
                 <p class="value" id="delta-vs-yesterday">-</p>
-                <p class="note">비율 기준</p>
+                <p class="note" id="delta-note">비율 기준</p>
             </div>
         </div>
 
-        <p id="empty-note" class="lead" style="display:none; margin-top:28px">
+        <p id="empty-note" class="lead" hidden style="margin-top:28px">
             아직 저장된 기록이 없어요. 측정 페이지에서 측정을 시작하면 이곳에 하나씩 쌓입니다.
         </p>
 
         <section>
-            <div class="tl-head">
-                <h2>하루 흐름</h2>
-                <div class="tl-toggle">
-                    <button id="tl-time" class="active" onclick="setSummaryMode('time')">시간</button>
-                    <button id="tl-pct" onclick="setSummaryMode('percent')">비율</button>
-                </div>
-            </div>
-            <p class="sub">언제 목이 앞으로 나와 있었는지를 시간 순서대로 보여드려요. 비어 있는 구간은 자리를 비웠거나 측정이 멈춘 시간이에요.</p>
-            <div class="card">
+            <h2>하루 흐름</h2>
+            <p class="sub">오늘 언제 목이 앞으로 나와 있었는지 시간 순서대로 보여드려요. 비어 있는 구간은 자리를 비웠거나 측정이 멈춘 시간이에요.</p>
+            <div class="card chart-card">
                 <canvas id="timeline"></canvas>
+                <p class="chart-empty" id="timeline-empty" hidden>아직 오늘 기록이 없어요.</p>
             </div>
-            <div id="timeline-summary"></div>
         </section>
 
         <section>
             <h2>최근 7일 거북목 시간</h2>
-            <p class="sub">하루 동안 목이 앞으로 나와 있던 시간을 더한 값이에요. 단위는 분입니다.</p>
-            <div class="card"><canvas id="badPostureChart"></canvas></div>
+            <p class="sub">하루 동안 목이 앞으로 나와 있던 시간을 더한 값이에요.</p>
+            <div class="card chart-card">
+                <div class="chart-box"><canvas id="badPostureChart"></canvas></div>
+                <p class="chart-empty" hidden>아직 기록이 없어요.</p>
+            </div>
         </section>
 
         <section>
             <h2>최근 7일 거북목 비율</h2>
-            <p class="sub">측정한 시간 대비 거북목이었던 비율이라, 앉아 있던 시간이 날마다 달라도 비교할 수 있어요.</p>
-            <div class="card"><canvas id="postureRatioChart"></canvas></div>
+            <p class="sub">측정한 시간 대비 거북목이었던 비율이라, 앉아 있던 시간이 날마다 달라도 비교할 수 있어요. 기록이 없는 날은 건너뛰어요.</p>
+            <div class="card chart-card">
+                <div class="chart-box"><canvas id="postureRatioChart"></canvas></div>
+                <p class="chart-empty" hidden>아직 기록이 없어요.</p>
+            </div>
         </section>
 
         <section>
@@ -89,8 +89,8 @@
             <div class="rows" id="history-list"></div>
         </section>
 
-        <section>
-            <button class="btn ghost" onclick="resetData()">측정 기록 전체 삭제</button>
+        <section class="danger-zone">
+            <button class="text-btn" type="button" onclick="resetData()">측정 기록 전체 삭제</button>
         </section>
     </main>
 
@@ -103,111 +103,200 @@
 
     <script>
         /* 2024년 버전은 이 자리에 예시 배열이 하드코딩되어 있어 측정 결과와
-         * 무관한 그래프를 그렸다. 이제 store.js를 통해 실제 값을 읽는다. */
-        const INK = '#6B7A67', LINE = '#E2E0D5';
-        const BAD = '#C4703A', PRIMARY = '#2E4B32';
+         * 무관한 그래프를 그렸다. 이제 store.js를 통해 실제 값을 읽는다.
+         * 측정 탭이 기록을 저장하면 storage 이벤트가 오므로, 새로고침 없이
+         * 그 자리에서 다시 그린다. */
+        const INK = '#5B6957', LINE = '#E2E0D5', SAGE = '#DCE6D5';
+        const BAD = '#C4703A', GOOD = '#6A9A5B', PRIMARY = '#2E4B32';
 
-        const days = PostureStore.lastDays(7);
-        const today = days[days.length - 1].rec;
-        const yesterday = days[days.length - 2].rec;
+        Chart.defaults.font.family = "'Gowun Batang', 'Nanum Myeongjo', serif";
+        Chart.defaults.color = INK;
+
         const ratioOf = function (r) { return r.total > 0 ? (r.bad / r.total * 100) : 0; };
+        const hasRec = function (r) { return r.total > 0; };
 
-        if (!days.some(function (d) { return d.rec.total > 0; })) {
-            document.getElementById('empty-note').style.display = 'block';
+        let days = [];
+        let barChart = null, ratioChart = null;
+
+        /* 좁은 화면에서는 날짜만, 넓으면 요일을 아랫줄에. 45도로 눕지 않게 한다. */
+        function dayTick(value, index) {
+            const d = days[index];
+            if (!d) return '';
+            return this.chart.width < 480 ? d.short : [d.short, d.dow];
         }
 
-        document.getElementById('today-bad-posture-time').innerText = formatTime(today.bad);
-        document.getElementById('bad-posture-ratio').innerText = ratioOf(today).toFixed(1) + '%';
-
-        const deltaEl = document.getElementById('delta-vs-yesterday');
-        if (yesterday.total > 0 && today.total > 0) {
-            const diff = ratioOf(today) - ratioOf(yesterday);
-            deltaEl.innerText = (diff > 0 ? '+' : '') + diff.toFixed(1) + '%p';
-            deltaEl.style.color = diff > 0 ? BAD : '#6A9A5B';
-        } else {
-            deltaEl.innerText = '비교할 기록 없음';
-            deltaEl.style.fontSize = '1.05rem';
+        function chartOptions(yTick, yMax) {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300 },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            callback: dayTick,
+                            maxRotation: 0,
+                            autoSkip: false,
+                            font: function (ctx) { return { size: ctx.chart.width < 480 ? 11 : 12 }; }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: yMax,
+                        grid: { color: LINE },
+                        border: { display: false },
+                        ticks: { callback: yTick, maxTicksLimit: 5, padding: 4 }
+                    }
+                }
+            };
         }
 
-        const common = {
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { grid: { display: false }, ticks: { color: INK } },
-                y: { beginAtZero: true, grid: { color: LINE }, ticks: { color: INK } }
-            }
-        };
-        const labels = days.map(function (d) { return d.label; });
+        function makeCharts() {
+            const barOpts = chartOptions(function (v) { return v + '분'; });
+            barOpts.plugins.tooltip = { callbacks: {
+                title: function (items) { return days[items[0].dataIndex].label; },
+                label: function (item) { return '거북목 ' + formatMinutes(days[item.dataIndex].rec.bad); }
+            } };
+            barChart = new Chart(document.getElementById('badPostureChart'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: BAD, borderRadius: 6, maxBarThickness: 40 }] },
+                options: barOpts
+            });
 
-        new Chart(document.getElementById('badPostureChart'), {
-            type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: days.map(function (d) { return +(d.rec.bad / 60).toFixed(1); }),
-                    backgroundColor: BAD,
-                    borderRadius: 6,
-                    maxBarThickness: 44
-                }]
-            },
-            options: common
-        });
-
-        new Chart(document.getElementById('postureRatioChart'), {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: days.map(function (d) { return +ratioOf(d.rec).toFixed(1); }),
+            const ratioOpts = chartOptions(function (v) { return v + '%'; }, 100);
+            ratioOpts.plugins.tooltip = { callbacks: {
+                title: function (items) { return days[items[0].dataIndex].label; },
+                label: function (item) { return '거북목 비율 ' + Math.round(item.raw) + '%'; }
+            } };
+            ratioChart = new Chart(document.getElementById('postureRatioChart'), {
+                type: 'line',
+                data: { labels: [], datasets: [{
+                    data: [],
                     borderColor: PRIMARY,
-                    backgroundColor: 'rgba(46,75,50,0.12)',
+                    backgroundColor: SAGE,
                     pointBackgroundColor: PRIMARY,
+                    pointRadius: 4,
                     fill: true,
+                    spanGaps: true,
                     tension: 0.3
-                }]
-            },
-            options: Object.assign({}, common, {
-                scales: Object.assign({}, common.scales, {
-                    y: { beginAtZero: true, max: 100, grid: { color: LINE }, ticks: { color: INK } }
-                })
-            })
-        });
-
-        let summaryMode = 'time';
-        function setSummaryMode(mode) {
-            summaryMode = mode;
-            document.getElementById('tl-time').classList.toggle('active', mode === 'time');
-            document.getElementById('tl-pct').classList.toggle('active', mode === 'percent');
-            renderTimeline();
+                }] },
+                options: ratioOpts
+            });
         }
+
+        function toggleEmpty(canvas, empty) {
+            const card = canvas.closest('.chart-card');
+            card.querySelector('.chart-empty').hidden = !empty;
+            (canvas.closest('.chart-box') || canvas).hidden = empty;
+        }
+
+        function renderStats(today, yesterday) {
+            const timeEl = document.getElementById('today-bad-posture-time');
+            const ratioEl = document.getElementById('bad-posture-ratio');
+            const deltaEl = document.getElementById('delta-vs-yesterday');
+            const noteEl = document.getElementById('delta-note');
+
+            if (hasRec(today)) {
+                timeEl.innerText = formatMinutes(today.bad);
+                ratioEl.innerText = Math.round(ratioOf(today)) + '%';
+            } else {
+                /* 기록이 없는 날을 0으로 보여주면 '거북목 0%'처럼 읽힌다. */
+                timeEl.innerText = '-';
+                ratioEl.innerText = '-';
+            }
+
+            if (hasRec(today) && hasRec(yesterday)) {
+                const diff = Math.round(ratioOf(today) - ratioOf(yesterday));
+                deltaEl.innerText = (diff > 0 ? '+' : '') + diff + '%p';
+                deltaEl.style.color = diff > 0 ? BAD : (diff < 0 ? GOOD : '');
+                noteEl.innerText = '비율 기준';
+            } else {
+                deltaEl.innerText = '-';
+                deltaEl.style.color = '';
+                noteEl.innerText = hasRec(today) ? '어제 기록 없음' : '오늘 기록 없음';
+            }
+        }
+
         function renderTimeline() {
-            PostureTimeline.draw(document.getElementById('timeline'), today.minutes);
-            PostureTimeline.renderSummary(
-                document.getElementById('timeline-summary'), today.minutes, summaryMode);
+            const canvas = document.getElementById('timeline');
+            canvas.hidden = false;
+            const drawn = PostureTimeline.draw(canvas, days[days.length - 1].rec.minutes);
+            canvas.hidden = !drawn;
+            document.getElementById('timeline-empty').hidden = drawn;
         }
-        renderTimeline();
-        window.addEventListener('resize', renderTimeline);
 
-        const list = document.getElementById('history-list');
-        let rendered = 0;
-        days.slice().reverse().forEach(function (d) {
-            if (d.rec.total <= 0) return;
-            rendered++;
-            const row = document.createElement('div');
-            row.className = 'row';
-            row.innerHTML = '<span>' + d.label + '</span><span>' +
-                formatTime(d.rec.bad) + ' / ' + formatTime(d.rec.total) +
-                ' (' + ratioOf(d.rec).toFixed(1) + '%)</span>';
-            list.appendChild(row);
-        });
-        if (rendered === 0) {
-            list.innerHTML = '<div class="row"><span>기록이 없습니다.</span><span></span></div>';
+        function renderCharts() {
+            const any = days.some(function (d) { return hasRec(d.rec); });
+            const labels = days.map(function (d) { return d.label; });
+
+            barChart.data.labels = labels;
+            barChart.data.datasets[0].data = days.map(function (d) {
+                return hasRec(d.rec) ? +(d.rec.bad / 60).toFixed(1) : null;
+            });
+            ratioChart.data.labels = labels;
+            ratioChart.data.datasets[0].data = days.map(function (d) {
+                return hasRec(d.rec) ? +ratioOf(d.rec).toFixed(1) : null;
+            });
+
+            toggleEmpty(barChart.canvas, !any);
+            toggleEmpty(ratioChart.canvas, !any);
+            barChart.update();
+            ratioChart.update();
         }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            days.slice().reverse().forEach(function (d) {
+                if (!hasRec(d.rec)) return;
+                const row = document.createElement('div');
+                row.className = 'row history-row';
+                row.innerHTML =
+                    '<span class="h-date">' + d.label + '</span>' +
+                    '<span class="h-vals">' +
+                    '<span>거북목 ' + formatMinutes(d.rec.bad) + '</span>' +
+                    '<span>측정 ' + formatMinutes(d.rec.total) + '</span>' +
+                    '<span>' + Math.round(ratioOf(d.rec)) + '%</span>' +
+                    '</span>';
+                list.appendChild(row);
+            });
+            if (!list.children.length) {
+                list.innerHTML = '<div class="row"><span class="muted">아직 기록이 없어요.</span></div>';
+            }
+        }
+
+        function render() {
+            days = PostureStore.lastDays(7);
+            const today = days[days.length - 1].rec;
+            const yesterday = days[days.length - 2].rec;
+
+            document.getElementById('empty-note').hidden = days.some(function (d) { return hasRec(d.rec); });
+            renderStats(today, yesterday);
+            renderTimeline();
+            renderCharts();
+            renderHistory();
+        }
+
+        makeCharts();
+        render();
+
+        /* 다른 탭(측정 페이지)이 기록을 저장하면 바로 다시 그린다. */
+        window.addEventListener('storage', function (e) {
+            if (e.key === null || e.key === 'spine-fairy-v2') render();
+        });
+        /* 탭으로 돌아왔을 때 날짜가 바뀌었을 수 있다. */
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) render();
+        });
+        window.addEventListener('resize', renderTimeline);
+        /* 웹폰트가 늦게 오면 캔버스 글자가 기본 글꼴로 그려지므로 한 번 더 그린다. */
+        if (document.fonts) document.fonts.ready.then(function () { renderTimeline(); barChart.update(); ratioChart.update(); });
 
         function resetData() {
             if (confirm('저장된 모든 측정 기록을 삭제합니다. 계속할까요?')) {
                 PostureStore.resetAll();
-                location.reload();
+                render();
             }
         }
     </script>

@@ -10,7 +10,7 @@
     <meta property="og:description" content="웹캠으로 지금 내 자세를 측정하고, 거북목이 이어지면 알림을 받아보세요.">
     <meta property="og:image" content="https://newjoie.github.io/spine-fairy/images/turtle-nukki.png">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=8">
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
     <script src="store.js"></script>
@@ -36,43 +36,44 @@
             <h2>목이 앞으로 나와 있어요</h2>
             <p id="alert-body"></p>
             <p class="hint">턱을 살짝 당기고, 화면 상단이 눈높이에 오도록 올려보세요.</p>
-            <button class="btn" onclick="dismissOverlay()">알겠어요</button>
+            <button class="btn" type="button" onclick="dismissOverlay()">알겠어요</button>
         </div>
     </div>
 
     <main class="page">
         <div class="page-head">
             <h1>지금, 내 자세는 어떤가요</h1>
-            <p class="lead">카메라를 켜두면 요정이 자세를 지켜보다가, 목이 앞으로 나온 채로 한참 지나면 조용히 알려드려요. 다른 탭에서 일하는 동안에도 측정은 계속됩니다.</p>
+            <p class="lead">카메라를 켜두면 요정이 자세를 지켜보다가, 목이 앞으로 나온 채로 한참 지나면 조용히 알려드려요.<br>다른 탭에서 일하는 동안에도 측정은 계속됩니다.</p>
             <p class="setup-hint"><strong>시작하기 전에</strong> 웹캠을 몸 옆쪽에 두고, 귀와 어깨가 옆모습으로 함께 보이도록 맞춰주세요. 요정은 옆모습으로 자세를 판별해요.</p>
         </div>
 
-        <div class="btn-row">
-            <button class="btn" id="start-btn" type="button" onclick="init()">측정 시작하기</button>
-            <button class="btn ghost" id="pause-btn" type="button" onclick="togglePause()" hidden>일시정지</button>
-            <button class="btn ghost" id="stop-btn" type="button" onclick="stopMeasurement()" hidden>측정 종료하기</button>
-        </div>
-
-        <div class="settings" style="margin-top:20px">
-            <label>목이 앞으로 나온 채로
-                <select id="hold-select">
+        <div class="settings">
+            <label><span class="nw">목이 앞으로 나온 채로</span>
+                <span class="nw"><select id="hold-select">
                     <option value="10">10초</option>
                     <option value="20">20초</option>
                     <option value="30">30초</option>
                     <option value="60">1분</option>
                 </select>
-                지나면 알려주세요
+                지나면 알려주세요</span>
             </label>
-            <label>고쳐지지 않으면
-                <select id="interval-select">
+            <label><span class="nw">고쳐지지 않으면</span>
+                <span class="nw"><select id="interval-select">
                     <option value="3">3분</option>
                     <option value="5">5분</option>
                     <option value="8">8분</option>
                     <option value="10">10분</option>
                     <option value="15">15분</option>
                 </select>
-                마다 다시 알려주세요
+                마다 다시 알려주세요</span>
             </label>
+            <p class="settings-note">측정 중에도 바꿀 수 있어요.</p>
+        </div>
+
+        <div class="btn-row" style="margin-top:20px">
+            <button class="btn" id="start-btn" type="button" onclick="init()">측정 시작하기</button>
+            <button class="btn ghost" id="pause-btn" type="button" onclick="togglePause()" hidden>일시정지</button>
+            <button class="btn ghost" id="stop-btn" type="button" onclick="stopMeasurement()" hidden>측정 종료하기</button>
         </div>
 
         <section>
@@ -80,6 +81,8 @@
                 <div>
                     <div class="cam-frame" id="cam-frame">
                         <canvas id="canvas"></canvas>
+                        <!-- 모바일에서는 카메라가 화면을 다 차지하므로 상태를 화면 위에 얹는다 -->
+                        <span class="badge cam-status" id="cam-status" aria-hidden="true">측정 대기 중</span>
                         <div class="cam-placeholder" id="cam-placeholder">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
                             <p>측정을 시작하면 이곳에 웹캠 화면이 나타나요.</p>
@@ -233,10 +236,7 @@
             paused = !paused;
             document.getElementById('pause-btn').innerText = paused ? '재개' : '일시정지';
             if (!paused) lastTick = Date.now();
-            if (paused) {
-                document.getElementById('current-status').innerText = '일시정지';
-                document.getElementById('cam-frame').className = 'cam-frame';
-            }
+            if (paused) renderStats();
         }
 
         function stopMeasurement() {
@@ -275,6 +275,8 @@
 
             document.getElementById('current-status').innerText = '측정 대기 중';
             document.getElementById('current-status').className = 'badge';
+            document.getElementById('cam-status').innerText = '측정 대기 중';
+            document.getElementById('cam-status').className = 'badge cam-status';
             document.getElementById('status-duration').innerText = '지속 시간: 0초';
         }
 
@@ -374,7 +376,9 @@
 
         function renderStats() {
             const labelMap = { GOOD: '바른 자세', BAD: '거북목', UNKNOWN: '사람이 감지되지 않음' };
-            document.getElementById('current-status').innerText = paused ? '일시정지' : labelMap[state];
+            const statusText = paused ? '일시정지' : labelMap[state];
+            document.getElementById('current-status').innerText = statusText;
+            document.getElementById('cam-status').innerText = statusText;
             document.getElementById('status-duration').innerText =
                 '지속 시간: ' + formatTime((Date.now() - stateSince) / 1000);
             document.getElementById('total-time').innerText = formatTime(rec.total);
@@ -387,6 +391,7 @@
             const tone = paused ? '' : (state === 'BAD' ? 'bad' : (state === 'GOOD' ? 'good' : ''));
             document.getElementById('cam-frame').className = ('cam-frame ' + tone).trim();
             document.getElementById('current-status').className = ('badge ' + tone).trim();
+            document.getElementById('cam-status').className = ('badge cam-status ' + tone).trim();
         }
 
         const BASE_TITLE = document.title;
