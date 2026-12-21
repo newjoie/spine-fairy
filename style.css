@@ -528,23 +528,62 @@ section > h2 + .sub {
 #alert-overlay.show { display: flex; }
 .alert-box {
     background: var(--surface);
+    border: 1px solid var(--bad-soft);
     border-radius: var(--radius-lg);
-    padding: 34px 40px;
-    max-width: 420px;
-    text-align: center;
-    position: relative;
-    overflow: hidden;   /* 위쪽 띠가 카드의 둥근 모서리를 따라 잘리도록 */
+    padding: 26px 28px;
+    max-width: 480px;
+    text-align: left;
 }
-.alert-box::before {
+.alert-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.alert-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ink);
+}
+.alert-tag .icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--bad-soft);
+    color: var(--bad);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.alert-tag .icon svg { width: 16px; height: 16px; }
+.alert-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bad-soft);
+    color: var(--bad);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.alert-timer::before {
     content: '';
-    position: absolute;
-    inset: 0 0 auto;
+    width: 6px;
     height: 6px;
+    border-radius: 50%;
     background: var(--bad);
 }
-.alert-box h2 { margin: 0 0 10px; font-size: 1.4rem; color: var(--bad); font-weight: 700; }
-.alert-box p { margin: 0 0 6px; color: var(--ink-soft); }
-.alert-box .hint { font-size: 0.86rem; margin-bottom: 20px; }
+.alert-box h2 { margin: 0 0 8px; font-size: 1.3rem; color: var(--ink); font-weight: 700; }
+.alert-box .hint { margin: 0 0 22px; font-size: 0.92rem; color: var(--ink-soft); }
+.alert-btn { width: 100%; background: var(--bad); }
+.alert-btn:hover { background: #A85C33; }
 
 /* ---------- 푸터 ---------- */
 

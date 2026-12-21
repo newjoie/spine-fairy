@@ -10,7 +10,7 @@
     <meta property="og:description" content="웹캠으로 지금 내 자세를 측정하고, 거북목이 이어지면 알림을 받아보세요.">
     <meta property="og:image" content="https://newjoie.github.io/spine-fairy/images/turtle-nukki.png">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=10">
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
     <script src="store.js"></script>
@@ -33,10 +33,13 @@
 
     <div id="alert-overlay">
         <div class="alert-box">
+            <div class="alert-top">
+                <span class="alert-tag"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>자세 알림</span>
+                <span class="alert-timer" id="alert-timer">0초째</span>
+            </div>
             <h2>목이 앞으로 나와 있어요</h2>
-            <p id="alert-body"></p>
             <p class="hint">턱을 살짝 당기고, 화면 상단이 눈높이에 오도록 올려보세요.</p>
-            <button class="btn" type="button" onclick="dismissOverlay()">알겠어요</button>
+            <button class="btn alert-btn" type="button" onclick="dismissOverlay()">바로잡았어요</button>
         </div>
     </div>
 
@@ -400,14 +403,13 @@
 
         function fireAlert(seconds) {
             const mins = Math.floor(seconds / 60);
-            const text = mins >= 1
-                ? mins + '분 ' + (seconds % 60) + '초째 이어지고 있습니다.'
-                : seconds + '초째 이어지고 있습니다.';
+            const shortText = mins >= 1 ? mins + '분 ' + (seconds % 60) + '초째' : seconds + '초째';
+            const longText = shortText + ' 이어지고 있습니다.';
 
             beep();
 
             // 1. 페이지 내 오버레이 — 이 탭을 보고 있을 때
-            document.getElementById('alert-body').innerText = text;
+            document.getElementById('alert-timer').innerText = shortText;
             document.getElementById('alert-overlay').classList.add('show');
             clearTimeout(overlayTimer);
             overlayTimer = setTimeout(dismissOverlay, 10000);
@@ -415,7 +417,7 @@
             // 2. 브라우저 알림 — 다른 탭·다른 앱을 쓰고 있을 때
             if ('Notification' in window && Notification.permission === 'granted') {
                 const n = new Notification('척추의 요정', {
-                    body: '거북목 자세가 ' + text + ' 턱을 당기고 화면을 눈높이로 올려보세요.',
+                    body: '거북목 자세가 ' + longText + ' 턱을 당기고 화면을 눈높이로 올려보세요.',
                     tag: 'posture'   // 같은 tag는 덮어써서 알림이 쌓이지 않는다
                 });
                 n.onclick = function () { window.focus(); n.close(); };
