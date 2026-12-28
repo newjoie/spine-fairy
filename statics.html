@@ -10,7 +10,7 @@
     <meta property="og:description" content="하루 동안의 자세 기록과 주간 추이를 한눈에 확인해요.">
     <meta property="og:image" content="https://newjoie.github.io/spine-fairy/images/turtle-nukki.png">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="store.js"></script>
     <script src="timeline.js"></script>
@@ -67,7 +67,14 @@
         </section>
 
         <section>
-            <h2>최근 7일 거북목 시간</h2>
+            <div class="chart-head">
+                <h2>거북목 시간</h2>
+                <div class="week-nav">
+                    <button class="week-nav-btn" id="week-prev" type="button" aria-label="이전 주">‹</button>
+                    <span class="week-range" id="week-range">이번 주</span>
+                    <button class="week-nav-btn" id="week-next" type="button" aria-label="다음 주" disabled>›</button>
+                </div>
+            </div>
             <p class="sub">하루 동안 목이 앞으로 나와 있던 시간을 더한 값이에요.</p>
             <div class="card chart-card">
                 <div class="chart-box"><canvas id="badPostureChart"></canvas></div>
@@ -76,7 +83,7 @@
         </section>
 
         <section>
-            <h2>최근 7일 거북목 비율</h2>
+            <h2>거북목 비율</h2>
             <p class="sub">측정한 시간 대비 거북목이었던 비율이라, 앉아 있던 시간이 날마다 달라도 비교할 수 있어요. 기록이 없는 날은 건너뛰어요.</p>
             <div class="card chart-card">
                 <div class="chart-box"><canvas id="postureRatioChart"></canvas></div>
@@ -116,6 +123,7 @@
         const hasRec = function (r) { return r.total > 0; };
 
         let days = [];
+        let todayRec = PostureStore.blank();
         let barChart = null, ratioChart = null;
 
         /* 좁은 화면에서는 날짜만, 넓으면 요일을 아랫줄에. 45도로 눕지 않게 한다. */
@@ -221,7 +229,7 @@
         function renderTimeline() {
             const canvas = document.getElementById('timeline');
             canvas.hidden = false;
-            const drawn = PostureTimeline.draw(canvas, days[days.length - 1].rec.minutes);
+            const drawn = PostureTimeline.draw(canvas, todayRec.minutes);
             canvas.hidden = !drawn;
             document.getElementById('timeline-empty').hidden = drawn;
         }
@@ -266,17 +274,45 @@
             }
         }
 
-        function render() {
-            days = PostureStore.lastDays(7);
-            const today = days[days.length - 1].rec;
-            const yesterday = days[days.length - 2].rec;
+        /* 상단 '오늘' 카드와 하루 흐름은 보고 있는 주와 무관하게 항상 실제 오늘·어제를 보여준다.
+         * 주간 차트·일별 기록만 weekOffset(지난 주로 갈수록 +7)만큼 과거로 민다. */
+        let weekOffset = 0; // 일 단위. 지난 주로 갈 때마다 7씩 커진다.
+        const MAX_WEEK_OFFSET = 56; // 60일 보관치와 맞춘 대략적인 한도 (8주)
 
-            document.getElementById('empty-note').hidden = days.some(function (d) { return hasRec(d.rec); });
-            renderStats(today, yesterday);
+        function weekRangeLabel() {
+            const first = days[0], last = days[days.length - 1];
+            return (weekOffset === 0 ? '이번 주 · ' : '') + first.short + ' ~ ' + last.short;
+        }
+
+        function updateWeekNav() {
+            document.getElementById('week-range').innerText = weekRangeLabel();
+            document.getElementById('week-next').disabled = weekOffset === 0;
+            document.getElementById('week-prev').disabled = weekOffset >= MAX_WEEK_OFFSET;
+        }
+
+        function render() {
+            const pinned = PostureStore.lastDays(2);
+            todayRec = pinned[1].rec;
+            const yesterday = pinned[0].rec;
+
+            days = PostureStore.lastDays(7, weekOffset);
+
+            document.getElementById('empty-note').hidden = hasRec(todayRec) || days.some(function (d) { return hasRec(d.rec); });
+            renderStats(todayRec, yesterday);
             renderTimeline();
             renderCharts();
             renderHistory();
+            updateWeekNav();
         }
+
+        document.getElementById('week-prev').addEventListener('click', function () {
+            weekOffset = Math.min(MAX_WEEK_OFFSET, weekOffset + 7);
+            render();
+        });
+        document.getElementById('week-next').addEventListener('click', function () {
+            weekOffset = Math.max(0, weekOffset - 7);
+            render();
+        });
 
         makeCharts();
         render();

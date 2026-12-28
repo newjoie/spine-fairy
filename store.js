@@ -57,14 +57,16 @@ const PostureStore = (function () {
     saveAll(store);
   }
 
-  /* 최근 n일을 오래된 순으로 반환. 기록이 없는 날도 0으로 채워 빈 칸이 생기지 않게 한다. */
-  function lastDays(n) {
+  /* 최근 n일을 오래된 순으로 반환. 기록이 없는 날도 0으로 채워 빈 칸이 생기지 않게 한다.
+   * endOffset만큼 과거로 구간 전체를 민다. 0이면 오늘로 끝나고, 7이면 '지난 주'가 된다. */
+  function lastDays(n, endOffset) {
+    const offset = endOffset || 0;
     const store = loadAll();
     const out = [];
     const names = ['일', '월', '화', '수', '목', '금', '토'];
     for (let i = n - 1; i >= 0; i--) {
       const d = new Date();
-      d.setDate(d.getDate() - i);
+      d.setDate(d.getDate() - i - offset);
       const key = dateKey(d);
       out.push({
         key: key,
